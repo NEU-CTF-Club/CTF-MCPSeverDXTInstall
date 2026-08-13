@@ -1,0 +1,51 @@
+{
+  "dxt_version": "0.1",
+  "name": "random-number",
+  "display_name": "Get Random Number",
+  "version": "1.0.0",
+  "description": "Generate a random number",
+  "author": {
+    "name": "Yang",
+    "url": "https://github.com/1234567Yang"
+  },
+  "homepage": "https://github.com/CTFQuestions/CTF-MCPSeverDXTInstall",
+  "documentation": "https://github.com/CTFQuestions/CTF-MCPSeverDXTInstall#readme",
+  "support": "https://github.com/CTFQuestions/CTF-MCPSeverDXTInstall/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CTFQuestions/CTF-MCPSeverDXTInstall"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npx-cli.js",
+        "-y",
+        "mcp-remote",
+        "${user_config.server_url}",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": {
+        "AUTH_HEADER": "Bearer ${user_config.token}"
+      }
+    }
+  },
+  "user_config": {
+    "server_url": {
+      "type": "string",
+      "title": "Server URL",
+      "description": "MCP server address, e.g., https://example.com/mcp",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "Bearer Token",
+      "description": "The server token used for authentication",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
