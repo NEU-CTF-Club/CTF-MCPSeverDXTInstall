@@ -1,18 +1,28 @@
+import hmac
 import os
 import random
-import secrets
 
 import uvicorn
 from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
+from mcp.server.transport_security import TransportSecuritySettings
 
-load_dotenv()
+_HERE = os.path.dirname(os.path.abspath(__file__))
 
-TOKEN = os.environ.get("MCP_TOKEN", "default_token")
+load_dotenv(os.path.join(_HERE, ".env"))
 
-mcp = FastMCP("random-number", stateless_http=True)
+TOKEN = os.getenv("MCP_TOKEN", "")
+ALLOWED_HOSTS = ["127.0.0.1:*", "localhost:*"]
+ALLOWED_ORIGINS = []
+BIND_HOST = os.getenv("MCP_BIND_HOST", "127.0.0.1")
+BIND_PORT = int(os.getenv("MCP_BIND_PORT", "12345"))
+
+if not TOKEN:
+    raise SystemExit("MCP_TOKEN is not set. Put it in .env (git-ignored).")
+
+mcp = MCPServer("random-number")
 
 
 @mcp.tool()
@@ -21,23 +31,26 @@ def random_number(minimum: int = 1, maximum: int = 100) -> int:
     return random.randint(minimum, maximum)
 
 
-class BearerAuthMiddleware(BaseHTTPMiddleware):
-    """Require `Authorization: Bearer <token>`, matching manifest.json."""
+_EXPECTED_AUTH = f"Bearer {TOKEN}"
 
+
+class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        header = request.headers.get("authorization", "")
-        if not secrets.compare_digest(header, f"Bearer {TOKEN}"):
-            return JSONResponse(
-                {"error": "unauthorized"},
-                status_code=401,
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+        supplied = request.headers.get("authorization", "")
+        if not hmac.compare_digest(supplied, _EXPECTED_AUTH):
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
         return await call_next(request)
 
 
-app = mcp.streamable_http_app()
-app.add_middleware(BearerAuthMiddleware)
+app = mcp.streamable_http_app(
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=ALLOWED_HOSTS,
+        allowed_origins=ALLOWED_ORIGINS,
+    ),
+)
 
+app.add_middleware(AuthMiddleware)
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=12345)
+    uvicorn.run(app, host=BIND_HOST, port=BIND_PORT)
