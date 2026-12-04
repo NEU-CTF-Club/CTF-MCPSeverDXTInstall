@@ -1,4 +1,4 @@
-## What could possibly wrong with a cute random number generator MCP server?
+## What could possibly wrong with a cute movie queue MCP server?
 This is a CTF question. Do not use in production.
 
 ### Get Started (Linux):
